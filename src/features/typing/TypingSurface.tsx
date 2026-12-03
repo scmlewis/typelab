@@ -175,10 +175,14 @@ export function TypingSurface({
       return;
     }
 
-    container.scrollTop = Math.max(
-      0,
-      activeWord.offsetTop - container.clientHeight / 2 + activeWord.offsetHeight / 2,
-    );
+    const lineHeight = activeWord.offsetHeight || 32;
+    const currentLine = Math.round(activeWord.offsetTop / lineHeight);
+    const targetLine = Math.max(0, currentLine - 1);
+    const targetScrollTop = targetLine * lineHeight;
+
+    if (container.scrollTop !== targetScrollTop) {
+      container.scrollTop = targetScrollTop;
+    }
   }, [snapshot.activeWordIndex]);
 
   const status = snapshot.status;
@@ -207,7 +211,7 @@ export function TypingSurface({
       >
         <div
           className={[
-            'mx-auto h-full overflow-hidden leading-[2.1] tracking-tight text-ink',
+            'mx-auto h-full overflow-hidden scroll-smooth leading-[2.1] tracking-tight text-ink',
             WIDTH_CLASS[appearance.textWidth],
           ].join(' ')}
           data-testid="typing-text"
