@@ -272,6 +272,16 @@ describe('focus recovery', () => {
     expect(inputs).toEqual([{ type: 'insert', text: 'a' }]);
   });
 
+  it('refocuses the textarea and commits backspace', () => {
+    const { textarea, inputs } = setup({ isActive: () => true });
+
+    const event = fire(document.body, keydown('Backspace'));
+
+    expect(document.activeElement).toBe(textarea);
+    expect(event.defaultPrevented).toBe(true);
+    expect(inputs).toEqual([{ type: 'backspace' }]);
+  });
+
   it('does nothing when the test is not active', () => {
     const { textarea, inputs } = setup({ isActive: () => false });
 

@@ -117,6 +117,11 @@ describe('typing engine', () => {
     engine.backspace();
 
     expect(engine.getSnapshot().activeWordIndex).toBe(0);
+    expect(engine.getSnapshot().typedInputs).toEqual(['the', '', '']);
+
+    engine.backspace();
+
+    expect(engine.getSnapshot().activeWordIndex).toBe(0);
     expect(engine.getSnapshot().typedInputs).toEqual(['th', '', '']);
   });
 

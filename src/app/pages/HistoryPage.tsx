@@ -324,6 +324,17 @@ export function HistoryPage({ repository }: HistoryPageProps) {
         </div>
       ) : null}
 
+      {items.length > 0 ? (
+        <p className="mt-8 border-t border-line/60 pt-4 text-xs text-ink-muted">
+          All data is stored locally in this browser. To protect your history against browser cache
+          eviction,{' '}
+          <Link className="font-medium underline underline-offset-4" to="/settings">
+            export a backup in Settings
+          </Link>
+          .
+        </p>
+      ) : null}
+
       <ConfirmDialog
         confirmLabel="Delete"
         description="This removes the run from local history. It cannot be undone."

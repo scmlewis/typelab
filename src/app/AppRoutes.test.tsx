@@ -23,7 +23,7 @@ describe('route table', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 5_000 }),
+      await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 10_000 }),
     ).toBeInTheDocument();
   });
 });

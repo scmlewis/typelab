@@ -48,7 +48,7 @@ export function TypingSurface({
   appearance = DEFAULT_SETTINGS.appearance,
   soundPlayer,
 }: TypingSurfaceProps) {
-  const revision = useTypingSelector(store, (state) => state.revision);
+  useTypingSelector(store, (state) => state.revision);
   const snapshot = store.getState().snapshot;
   const [focused, setFocused] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -177,11 +177,13 @@ export function TypingSurface({
       0,
       activeWord.offsetTop - container.clientHeight / 2 + activeWord.offsetHeight / 2,
     );
-  }, [revision, snapshot.activeWordIndex]);
+  }, [snapshot.activeWordIndex]);
 
   const status = snapshot.status;
-  const windowStart = Math.max(0, snapshot.activeWordIndex - WINDOW_BEFORE);
-  const windowEnd = Math.min(snapshot.prompt.words.length, windowStart + WINDOW_SIZE);
+  const windowEnd = Math.min(
+    snapshot.prompt.words.length,
+    Math.max(WINDOW_SIZE, snapshot.activeWordIndex + WINDOW_BEFORE),
+  );
   const showOverlay =
     !focused && status !== 'completed' && status !== 'failed' && status !== 'cancelled';
 
@@ -211,8 +213,7 @@ export function TypingSurface({
           style={{ height: '100%', overflow: 'hidden' }}
         >
           <div aria-hidden="true" className="whitespace-normal">
-            {snapshot.prompt.words.slice(windowStart, windowEnd).map((word, offset) => {
-              const wordIndex = windowStart + offset;
+            {snapshot.prompt.words.slice(0, windowEnd).map((word, wordIndex) => {
               const isActive = wordIndex === snapshot.activeWordIndex && status !== 'completed';
 
               return (

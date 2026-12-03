@@ -107,13 +107,10 @@ export class TypingEngine {
       if (this.activeWordIndex > 0) {
         this.activeWordIndex -= 1;
       }
-
-      this.removeLastCharacter();
     } else if ((this.typedInputs[this.activeWordIndex] ?? '').length > 0) {
       this.removeLastCharacter();
     } else if (this.activeWordIndex > 0) {
       this.activeWordIndex -= 1;
-      this.removeLastCharacter();
     }
 
     this.rebuild();

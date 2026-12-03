@@ -199,6 +199,14 @@ export class InputAdapter {
       return;
     }
 
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+      this.options.textarea.focus();
+      this.lastBackspaceKeydownAt = nowMs();
+      this.options.onInput({ type: 'backspace' });
+      return;
+    }
+
     // Only printable keys reclaim focus. Tab, Enter, and Escape keep their
     // normal navigation and activation behaviour.
     if (event.key.length !== 1) {
