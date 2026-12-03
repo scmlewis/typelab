@@ -141,7 +141,10 @@ describe('typing surface sounds', () => {
 
     fireEvent.input(textarea, { target: { value: firstWord.charAt(0) } });
     fireEvent.keyDown(textarea, { key: 'Escape' });
+    expect(store.getState().snapshot.status).toBe('running');
+    expect(screen.getByText('Press Esc again to cancel the run.')).toBeInTheDocument();
 
+    fireEvent.keyDown(textarea, { key: 'Escape' });
     expect(store.getState().snapshot.status).toBe('cancelled');
   });
 

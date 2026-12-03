@@ -196,8 +196,18 @@ export function TypingTest() {
   }, [session.store]);
 
   useEffect(() => {
+    let lastTabAt = 0;
+
     const handler = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      if (event.key === 'Tab') {
+        lastTabAt = Date.now();
+        return;
+      }
+
+      if (
+        ((event.ctrlKey || event.metaKey) && event.key === 'Enter') ||
+        (event.key === 'Enter' && Date.now() - lastTabAt < 1000)
+      ) {
         event.preventDefault();
         nextTest();
       }
@@ -286,7 +296,7 @@ export function TypingTest() {
       <p className="mt-6 border-t border-line/70 pt-4 text-xs leading-5 text-ink-muted">
         {customOpen
           ? 'Esc closes this panel. Tab moves focus.'
-          : 'Tab moves focus. Esc ends the run. Ctrl + Enter starts a new text with the same settings.'}
+          : 'Tab moves focus. Esc ends the run. Tab + Enter or Ctrl + Enter restarts with the same settings.'}
       </p>
     </div>
   );

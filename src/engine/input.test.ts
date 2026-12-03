@@ -243,8 +243,21 @@ describe('keyboard handling', () => {
     expect(inputs).toEqual([{ type: 'insert', text: ' ' }]);
   });
 
-  it('emits cancel on Escape', () => {
-    const { textarea, inputs } = setup();
+  it('emits cancel on Escape when inactive', () => {
+    const { textarea, inputs } = setup({ isActive: () => false });
+
+    fire(textarea, keydown('Escape'));
+
+    expect(inputs).toEqual([{ type: 'cancel' }]);
+  });
+
+  it('guards active runs against single Escape and cancels on double Escape', () => {
+    const { textarea, inputs, onRejectedInput } = setup({ isActive: () => true });
+
+    fire(textarea, keydown('Escape'));
+
+    expect(inputs).toEqual([]);
+    expect(onRejectedInput).toHaveBeenCalledWith('escape-guard');
 
     fire(textarea, keydown('Escape'));
 

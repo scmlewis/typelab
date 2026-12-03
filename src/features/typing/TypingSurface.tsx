@@ -133,7 +133,9 @@ export function TypingSurface({
         setNotice(
           reason === 'paste'
             ? 'Paste is disabled during a test.'
-            : 'Dropped text is disabled during a test.',
+            : reason === 'escape-guard'
+              ? 'Press Esc again to cancel the run.'
+              : 'Dropped text is disabled during a test.',
         );
       },
     });

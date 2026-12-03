@@ -103,7 +103,9 @@ export function ResultPanel({ result, status, onNext, onRepeat }: ResultPanelPro
           Repeat text
         </Button>
         <span className="text-xs text-ink-muted">
-          or press <kbd className="font-mono text-ink">Ctrl</kbd> +{' '}
+          or press <kbd className="font-mono text-ink">Tab</kbd> +{' '}
+          <kbd className="font-mono text-ink">Enter</kbd> /{' '}
+          <kbd className="font-mono text-ink">Ctrl</kbd> +{' '}
           <kbd className="font-mono text-ink">Enter</kbd>
         </span>
       </div>

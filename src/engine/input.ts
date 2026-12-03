@@ -1,6 +1,6 @@
 import type { EngineInput } from '@/engine/types';
 
-export type RejectedInputReason = 'paste' | 'drop' | 'unsupported';
+export type RejectedInputReason = 'paste' | 'drop' | 'escape-guard' | 'unsupported';
 
 export interface InputAdapterOptions {
   textarea: HTMLTextAreaElement;
@@ -26,6 +26,7 @@ export class InputAdapter {
   private attached = false;
   private composing = false;
   private lastBackspaceKeydownAt: number | null = null;
+  private lastEscapeAt: number | null = null;
 
   constructor(options: InputAdapterOptions) {
     this.options = options;
@@ -82,6 +83,16 @@ export class InputAdapter {
     }
 
     if (event.key === 'Escape') {
+      const active = this.options.isActive?.() ?? false;
+      const now = nowMs();
+
+      if (active && (this.lastEscapeAt === null || now - this.lastEscapeAt > 1500)) {
+        this.lastEscapeAt = now;
+        this.options.onRejectedInput?.('escape-guard');
+        return;
+      }
+
+      this.lastEscapeAt = null;
       this.options.onInput({ type: 'cancel' });
       return;
     }
