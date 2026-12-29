@@ -1,5 +1,5 @@
-export type Language = 'english';
-export type Vocabulary = 'english-200' | 'english-1k';
+export type Language = 'english' | 'spanish' | 'french' | 'code';
+export type Vocabulary = 'english-200' | 'english-1k' | 'spanish-200' | 'french-200' | 'code-ts';
 export type TestMode = 'timed' | 'words' | 'quote' | 'custom';
 export type ErrorPolicy = 'free' | 'strict' | 'no-backspace';
 export type DurationSeconds = 15 | 30 | 60 | 120;

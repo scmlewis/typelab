@@ -235,7 +235,7 @@ describe('settings provider', () => {
         appearance: {
           ...DEFAULT_SETTINGS.appearance,
           fontFamily: 'serif',
-          sounds: { enabled: true, volume: 0.8 },
+          sounds: { enabled: true, volume: 0.8, profile: 'soft' },
         },
       },
     });
@@ -255,7 +255,7 @@ describe('settings provider', () => {
       appearance: {
         ...DEFAULT_SETTINGS.appearance,
         fontFamily: 'serif',
-        sounds: { enabled: true, volume: 0.8 },
+        sounds: { enabled: true, volume: 0.8, profile: 'soft' },
         theme: 'dark',
       },
     });

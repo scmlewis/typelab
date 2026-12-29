@@ -11,7 +11,7 @@ export function HomePage() {
   return (
     <>
       <section aria-labelledby="bench-title">
-        <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="focus-dim flex flex-wrap items-end justify-between gap-6">
           <div>
             <h1
               className="mt-2 font-display text-4xl leading-none tracking-tight sm:mt-3 sm:text-5xl"
@@ -40,7 +40,10 @@ export function HomePage() {
         )}
       </section>
 
-      <section aria-labelledby="why-title" className="mt-12 border-t border-line/80 pt-8 sm:mt-16">
+      <section
+        aria-labelledby="why-title"
+        className="focus-dim mt-12 border-t border-line/80 pt-8 sm:mt-16"
+      >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2
@@ -55,7 +58,7 @@ export function HomePage() {
           </Link>
         </div>
 
-        <ul className="mt-6 grid gap-5 sm:grid-cols-2">
+        <ul className="mt-6 grid gap-5 sm:grid-cols-3">
           <li>
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-ink">Local-first</p>
             <p className="mt-2 text-sm leading-6 text-ink-muted">

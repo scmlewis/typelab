@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 
 import { InputAdapter } from '@/engine/input';
@@ -54,7 +54,10 @@ export function TypingSurface({
   const [notice, setNotice] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const wordsWrapperRef = useRef<HTMLDivElement>(null);
   const activeWordRef = useRef<HTMLSpanElement>(null);
+  const caretAnchorRef = useRef<HTMLSpanElement>(null);
+  const caretRef = useRef<HTMLSpanElement>(null);
   const soundsRef = useRef<TypingSounds | null>(null);
 
   if (soundsRef.current === null) {
@@ -185,13 +188,62 @@ export function TypingSurface({
     }
   }, [snapshot.activeWordIndex]);
 
+  const activeTyped = snapshot.typedInputs[snapshot.activeWordIndex] ?? '';
+
+  const positionCaret = useCallback(() => {
+    const caretEl = caretRef.current;
+    const anchor = caretAnchorRef.current;
+    const wrapper = wordsWrapperRef.current;
+
+    if (!caretEl || !anchor || !wrapper) {
+      return;
+    }
+
+    const wrapperRect = wrapper.getBoundingClientRect();
+    const anchorRect = anchor.getBoundingClientRect();
+    const x = anchorRect.left - wrapperRect.left;
+    const y = anchorRect.top - wrapperRect.top;
+
+    caretEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }, []);
+
+  useLayoutEffect(() => {
+    positionCaret();
+  }, [
+    positionCaret,
+    snapshot.activeWordIndex,
+    activeTyped.length,
+    appearance.fontFamily,
+    appearance.fontSize,
+    appearance.textWidth,
+    appearance.caret.style,
+  ]);
+
+  useEffect(() => {
+    const wrapper = wordsWrapperRef.current;
+
+    if (!wrapper || typeof ResizeObserver !== 'function') {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      positionCaret();
+    });
+
+    observer.observe(wrapper);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [positionCaret]);
+
   const status = snapshot.status;
   const windowEnd = Math.min(
     snapshot.prompt.words.length,
     Math.max(WINDOW_SIZE, snapshot.activeWordIndex + WINDOW_BEFORE),
   );
-  const showOverlay =
-    !focused && status !== 'completed' && status !== 'failed' && status !== 'cancelled';
+  const showCaret = status !== 'completed' && status !== 'failed' && status !== 'cancelled';
+  const showOverlay = !focused && showCaret;
 
   return (
     <div className="relative mt-5 sm:mt-6">
@@ -218,14 +270,15 @@ export function TypingSurface({
           ref={containerRef}
           style={{ height: '100%', overflow: 'hidden' }}
         >
-          <div aria-hidden="true" className="whitespace-normal">
+          <div aria-hidden="true" className="relative whitespace-normal" ref={wordsWrapperRef}>
+            {showCaret ? <Caret caret={appearance.caret} caretRef={caretRef} /> : null}
             {snapshot.prompt.words.slice(0, windowEnd).map((word, wordIndex) => {
-              const isActive = wordIndex === snapshot.activeWordIndex && status !== 'completed';
+              const isActive = wordIndex === snapshot.activeWordIndex && showCaret;
 
               return (
                 <Word
                   activeRef={isActive ? activeWordRef : undefined}
-                  caret={appearance.caret}
+                  caretAnchorRef={isActive ? caretAnchorRef : undefined}
                   isActive={isActive}
                   isPast={wordIndex < snapshot.activeWordIndex}
                   key={wordIndex}
@@ -279,17 +332,32 @@ interface WordProps {
   wordIndex: number;
   isActive: boolean;
   isPast: boolean;
-  caret: CaretSettings;
   activeRef: RefObject<HTMLSpanElement | null> | undefined;
+  caretAnchorRef: RefObject<HTMLSpanElement | null> | undefined;
 }
 
-function Word({ target, typed, wordIndex, isActive, isPast, caret, activeRef }: WordProps) {
+const Word = memo(function Word({
+  target,
+  typed,
+  wordIndex,
+  isActive,
+  isPast,
+  activeRef,
+  caretAnchorRef,
+}: WordProps) {
   const length = Math.max(target.length, typed.length);
   const characters: ReactNode[] = [];
 
   for (let index = 0; index < length; index += 1) {
     if (isActive && index === typed.length) {
-      characters.push(<Caret caret={caret} key={`caret-${index}`} />);
+      characters.push(
+        <span
+          aria-hidden="true"
+          className="inline-block h-[1.05em] w-0 align-[-0.1em]"
+          key={`caret-anchor-${index}`}
+          ref={caretAnchorRef}
+        />,
+      );
     }
 
     const typedCharacter = index < typed.length ? typed.charAt(index) : null;
@@ -304,7 +372,14 @@ function Word({ target, typed, wordIndex, isActive, isPast, caret, activeRef }: 
   }
 
   if (isActive && typed.length >= length) {
-    characters.push(<Caret caret={caret} key="caret-end" />);
+    characters.push(
+      <span
+        aria-hidden="true"
+        className="inline-block h-[1.05em] w-0 align-[-0.1em]"
+        key="caret-anchor-end"
+        ref={caretAnchorRef}
+      />,
+    );
   }
 
   return (
@@ -319,18 +394,25 @@ function Word({ target, typed, wordIndex, isActive, isPast, caret, activeRef }: 
       {characters}
     </span>
   );
-}
+});
 
-function Caret({ caret }: { caret: CaretSettings }) {
+function Caret({
+  caret,
+  caretRef,
+}: {
+  caret: CaretSettings;
+  caretRef: RefObject<HTMLSpanElement | null>;
+}) {
   return (
     <span
       aria-hidden="true"
       className={[
-        'relative -mb-[0.1em] ml-[1px] inline-block h-[1.05em] translate-y-[0.12em]',
+        'pointer-events-none absolute left-0 top-0 z-10 h-[1.05em] transition-transform duration-75 ease-out will-change-transform',
         caret.style === 'line' ? 'w-[2px]' : 'w-0',
       ].join(' ')}
       data-style={caret.style}
       data-testid="typing-caret"
+      ref={caretRef}
     >
       <span
         className={[

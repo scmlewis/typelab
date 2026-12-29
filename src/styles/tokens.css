@@ -33,6 +33,55 @@
   --elevation-card: 0 18px 50px rgb(0 0 0 / 0.4);
 }
 
+/* Curated WCAG AA accent palettes */
+[data-palette='terracotta'] {
+  --accent: #a8451f;
+  --accent-soft: #f4ded6;
+  --focus: #8a3718;
+}
+
+[data-theme='dark'][data-palette='terracotta'] {
+  --accent: #e07b54;
+  --accent-soft: #3b221a;
+  --focus: #f0a180;
+}
+
+[data-palette='cobalt'] {
+  --accent: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --focus: #1e40af;
+}
+
+[data-theme='dark'][data-palette='cobalt'] {
+  --accent: #60a5fa;
+  --accent-soft: #1c2d4a;
+  --focus: #93c5fd;
+}
+
+[data-palette='plum'] {
+  --accent: #7e22ce;
+  --accent-soft: #f1e4fc;
+  --focus: #6b21a8;
+}
+
+[data-theme='dark'][data-palette='plum'] {
+  --accent: #c084fc;
+  --accent-soft: #301e40;
+  --focus: #d8b4fe;
+}
+
+[data-palette='amber'] {
+  --accent: #9a4d09;
+  --accent-soft: #f7e8d0;
+  --focus: #7c3d07;
+}
+
+[data-theme='dark'][data-palette='amber'] {
+  --accent: #f0a54a;
+  --accent-soft: #3a2a14;
+  --focus: #f6be78;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);

@@ -20,6 +20,7 @@ import {
   formatPercent,
   formatTimestamp,
 } from '@/features/typing/format';
+import { subscribeSync } from '@/lib/tabSync';
 
 const MODE_FILTERS: readonly { value: 'all' | TestMode; label: string }[] = [
   { value: 'all', label: 'All modes' },
@@ -102,6 +103,12 @@ export function HistoryPage({ repository }: HistoryPageProps) {
       cancelled = true;
     };
   }, [activeRepository, buildQuery, reloadToken]);
+
+  useEffect(() => {
+    return subscribeSync('history', () => {
+      setReloadToken((count) => count + 1);
+    });
+  }, []);
 
   const loadMore = useCallback(async () => {
     const generation = requestId.current;

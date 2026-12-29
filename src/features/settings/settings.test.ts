@@ -29,12 +29,14 @@ describe('settings schema', () => {
 
     expect(parsed.appearance).toEqual({
       theme: 'dark',
+      palette: 'teal',
       motion: 'system',
       fontFamily: 'mono',
       fontSize: 'medium',
       textWidth: 'default',
       caret: { style: 'line', blink: true },
-      sounds: { enabled: false, volume: 0.5 },
+      sounds: { enabled: false, volume: 0.5, profile: 'soft' },
+      focusMode: true,
     });
   });
 
@@ -137,7 +139,7 @@ describe('settings migration', () => {
     const legacy = { testDefaults: DEFAULT_SETTINGS.testDefaults };
 
     expect(migrateSettings(1, legacy)).toEqual(DEFAULT_SETTINGS);
-    expect(SETTINGS_SCHEMA_VERSION).toBe(5);
+    expect(SETTINGS_SCHEMA_VERSION).toBe(6);
   });
 
   it('migrates version 2 by adding typography, caret, and sound defaults', () => {
@@ -184,7 +186,10 @@ describe('settings migration', () => {
       appearance: {
         ...legacy.appearance,
         theme: 'dark',
+        palette: 'teal',
         motion: 'system',
+        sounds: { enabled: true, volume: 0.6, profile: 'soft' },
+        focusMode: true,
       },
       presets: [],
     });

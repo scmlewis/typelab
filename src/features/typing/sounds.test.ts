@@ -197,4 +197,22 @@ describe('typing sounds', () => {
     expect(audio.factory).toHaveBeenCalledTimes(2);
     await Promise.resolve();
   });
+
+  it('uses distinct oscillator shapes for mechanical and typewriter profiles', () => {
+    const mechAudio = createFakeAudio();
+    const mechanical = new TypingSounds(
+      { enabled: true, volume: 0.5, profile: 'mechanical' },
+      mechAudio.factory,
+    );
+    mechanical.play('correct');
+    expect(at(mechAudio.oscillators, 0).type).toBe('square');
+
+    const twAudio = createFakeAudio();
+    const typewriter = new TypingSounds(
+      { enabled: true, volume: 0.5, profile: 'typewriter' },
+      twAudio.factory,
+    );
+    typewriter.play('backspace');
+    expect(at(twAudio.oscillators, 0).type).toBe('square');
+  });
 });

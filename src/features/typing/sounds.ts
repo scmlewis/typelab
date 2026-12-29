@@ -1,4 +1,4 @@
-import type { SoundSettings } from '@/features/settings/settings';
+import type { SoundProfile, SoundSettings } from '@/features/settings/settings';
 
 export type TypingSoundKind = 'correct' | 'incorrect' | 'backspace';
 
@@ -41,19 +41,67 @@ interface Tone {
   durationSeconds: number;
   level: number;
   type: OscillatorType;
-  /** Incorrect cues drop in pitch instead of ringing flat. */
+  /** Optional pitch drop for tactile clicks or error cues. */
   dropTo?: number;
 }
 
-const TONES: Record<TypingSoundKind, Tone> = {
-  correct: { frequency: 880, durationSeconds: 0.045, level: 0.28, type: 'triangle' },
-  backspace: { frequency: 440, durationSeconds: 0.04, level: 0.22, type: 'triangle' },
-  incorrect: {
-    frequency: 220,
-    durationSeconds: 0.09,
-    level: 0.4,
-    type: 'sawtooth',
-    dropTo: 150,
+const PROFILE_TONES: Record<SoundProfile, Record<TypingSoundKind, Tone>> = {
+  soft: {
+    correct: { frequency: 880, durationSeconds: 0.045, level: 0.28, type: 'triangle' },
+    backspace: { frequency: 440, durationSeconds: 0.04, level: 0.22, type: 'triangle' },
+    incorrect: {
+      frequency: 220,
+      durationSeconds: 0.09,
+      level: 0.4,
+      type: 'sawtooth',
+      dropTo: 150,
+    },
+  },
+  mechanical: {
+    correct: {
+      frequency: 1320,
+      durationSeconds: 0.026,
+      level: 0.26,
+      type: 'square',
+      dropTo: 780,
+    },
+    backspace: {
+      frequency: 520,
+      durationSeconds: 0.028,
+      level: 0.22,
+      type: 'triangle',
+      dropTo: 340,
+    },
+    incorrect: {
+      frequency: 190,
+      durationSeconds: 0.08,
+      level: 0.38,
+      type: 'sawtooth',
+      dropTo: 125,
+    },
+  },
+  typewriter: {
+    correct: {
+      frequency: 1650,
+      durationSeconds: 0.022,
+      level: 0.3,
+      type: 'triangle',
+      dropTo: 620,
+    },
+    backspace: {
+      frequency: 390,
+      durationSeconds: 0.032,
+      level: 0.24,
+      type: 'square',
+      dropTo: 240,
+    },
+    incorrect: {
+      frequency: 260,
+      durationSeconds: 0.095,
+      level: 0.4,
+      type: 'sawtooth',
+      dropTo: 140,
+    },
   },
 };
 
@@ -63,17 +111,21 @@ const SILENCE = 0.0001;
  * Opt-in, synthesised keystroke feedback. No audio work happens until a sound
  * is played, which keeps autoplay policies satisfied and silent by default.
  */
+export type SoundPreferences = Pick<SoundSettings, 'enabled' | 'volume'> & {
+  profile?: SoundProfile;
+};
+
 export class TypingSounds implements SoundPlayer {
-  private preferences: SoundSettings;
+  private preferences: SoundPreferences;
   private readonly factory: AudioContextFactory;
   private context: AudioContextLike | null = null;
 
-  constructor(preferences: SoundSettings, factory: AudioContextFactory = browserAudioContext) {
+  constructor(preferences: SoundPreferences, factory: AudioContextFactory = browserAudioContext) {
     this.preferences = preferences;
     this.factory = factory;
   }
 
-  setPreferences(preferences: SoundSettings): void {
+  setPreferences(preferences: SoundPreferences): void {
     this.preferences = preferences;
   }
 
@@ -100,7 +152,8 @@ export class TypingSounds implements SoundPlayer {
   }
 
   private schedule(context: AudioContextLike, kind: TypingSoundKind): void {
-    const tone = TONES[kind];
+    const profile = this.preferences.profile ?? 'soft';
+    const tone = PROFILE_TONES[profile][kind];
     const start = context.currentTime;
     const end = start + tone.durationSeconds;
     const oscillator = context.createOscillator();

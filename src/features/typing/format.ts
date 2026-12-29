@@ -1,4 +1,5 @@
 import type { TestConfig } from '@/engine/types';
+import { labelForVocabulary } from '@/engine/content/word-lists';
 
 export function describeTestConfig(config: TestConfig): string {
   const parts: string[] = [];
@@ -19,7 +20,13 @@ export function describeTestConfig(config: TestConfig): string {
   }
 
   if (config.mode === 'timed' || config.mode === 'words') {
-    parts.push(config.vocabulary === 'english-1k' ? 'English 1k' : 'English 200');
+    parts.push(
+      config.vocabulary === 'english-1k'
+        ? 'English 1k'
+        : config.vocabulary === 'english-200'
+          ? 'English 200'
+          : labelForVocabulary(config.vocabulary),
+    );
 
     if (config.punctuation) {
       parts.push('punctuation');

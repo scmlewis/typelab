@@ -90,3 +90,16 @@
 [data-motion='reduce'] .typing-caret {
   animation: none;
 }
+
+.focus-dim {
+  transition: opacity 220ms ease;
+}
+
+:root[data-focus-active='true'] .focus-dim {
+  opacity: 0.2;
+}
+
+:root[data-focus-active='true'] .focus-dim:hover,
+:root[data-focus-active='true'] .focus-dim:focus-within {
+  opacity: 1;
+}

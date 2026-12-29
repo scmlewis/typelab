@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { DEFAULT_TIMED_CONFIG, DEFAULT_WORDS_CONFIG } from '@/engine/config';
 import type { TestConfig } from '@/engine/types';
 
-export const SETTINGS_SCHEMA_VERSION = 5;
+export const SETTINGS_SCHEMA_VERSION = 6;
 export const SETTINGS_STORAGE_KEY = 'typelab.settings';
 export const SETTINGS_BACKUP_PREFIX = 'typelab.settings.corrupt.';
 
@@ -14,19 +14,21 @@ export const testDefaultsSchema = z.object({
   mode: z.enum(['timed', 'words']),
   durationSeconds: durationSchema,
   wordCount: wordCountSchema,
-  language: z.literal('english'),
-  vocabulary: z.enum(['english-200', 'english-1k']),
+  language: z.enum(['english', 'spanish', 'french', 'code']),
+  vocabulary: z.enum(['english-200', 'english-1k', 'spanish-200', 'french-200', 'code-ts']),
   punctuation: z.boolean(),
   numbers: z.boolean(),
   errorPolicy: z.enum(['free', 'strict', 'no-backspace']),
 });
 
 export const themePreferenceSchema = z.enum(['light', 'dark', 'system']);
+export const palettePreferenceSchema = z.enum(['teal', 'terracotta', 'cobalt', 'plum', 'amber']);
 export const motionPreferenceSchema = z.enum(['system', 'reduce', 'full']);
 export const typingFontFamilySchema = z.enum(['mono', 'sans', 'serif']);
 export const typingFontSizeSchema = z.enum(['small', 'medium', 'large']);
 export const typingTextWidthSchema = z.enum(['narrow', 'default', 'wide']);
 export const caretStyleSchema = z.enum(['line', 'block', 'underline']);
+export const soundProfileSchema = z.enum(['soft', 'mechanical', 'typewriter']);
 
 export const caretSettingsSchema = z.object({
   style: caretStyleSchema.default('line'),
@@ -37,11 +39,14 @@ export const soundSettingsSchema = z.object({
   /** Sounds are opt-in and stay silent until the user enables them. */
   enabled: z.boolean().default(false),
   volume: z.number().min(0).max(1).default(0.5),
+  profile: soundProfileSchema.default('soft'),
 });
 
 export const appearanceSchema = z.object({
   /** `system` follows the operating-system colour scheme. */
   theme: themePreferenceSchema.default('system'),
+  /** Curated WCAG AA accent palette. */
+  palette: palettePreferenceSchema.default('teal'),
   /** `system` follows the operating-system reduced-motion setting. */
   motion: motionPreferenceSchema.default('system'),
   fontFamily: typingFontFamilySchema.default('mono'),
@@ -49,6 +54,8 @@ export const appearanceSchema = z.object({
   textWidth: typingTextWidthSchema.default('default'),
   caret: caretSettingsSchema.default(() => caretSettingsSchema.parse({})),
   sounds: soundSettingsSchema.default(() => soundSettingsSchema.parse({})),
+  /** Dim surrounding chrome while actively typing. */
+  focusMode: z.boolean().default(true),
 });
 
 export const MAX_PRESETS = 12;
@@ -70,12 +77,14 @@ export const settingsSchema = z.object({
 export type TestDefaults = z.infer<typeof testDefaultsSchema>;
 export type Preset = z.infer<typeof presetSchema>;
 export type ThemePreference = z.infer<typeof themePreferenceSchema>;
+export type PalettePreference = z.infer<typeof palettePreferenceSchema>;
 export type MotionPreference = z.infer<typeof motionPreferenceSchema>;
 export type TypingFontFamily = z.infer<typeof typingFontFamilySchema>;
 export type TypingFontSize = z.infer<typeof typingFontSizeSchema>;
 export type TypingTextWidth = z.infer<typeof typingTextWidthSchema>;
 export type CaretStyle = z.infer<typeof caretStyleSchema>;
 export type CaretSettings = z.infer<typeof caretSettingsSchema>;
+export type SoundProfile = z.infer<typeof soundProfileSchema>;
 export type SoundSettings = z.infer<typeof soundSettingsSchema>;
 export type Appearance = z.infer<typeof appearanceSchema>;
 export type AppSettings = z.infer<typeof settingsSchema>;
@@ -93,12 +102,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   appearance: {
     theme: 'system',
+    palette: 'teal',
     motion: 'system',
     fontFamily: 'mono',
     fontSize: 'medium',
     textWidth: 'default',
     caret: { style: 'line', blink: true },
-    sounds: { enabled: false, volume: 0.5 },
+    sounds: { enabled: false, volume: 0.5, profile: 'soft' },
+    focusMode: true,
   },
   presets: [],
 };
@@ -112,6 +123,11 @@ const settingsV2Schema = z.object({
   appearance: z.object({ theme: themePreferenceSchema }),
 });
 
+const legacySoundV3Schema = z.object({
+  enabled: z.boolean(),
+  volume: z.number().min(0).max(1),
+});
+
 const settingsV3Schema = z.object({
   testDefaults: testDefaultsSchema,
   appearance: z.object({
@@ -120,13 +136,19 @@ const settingsV3Schema = z.object({
     fontSize: typingFontSizeSchema,
     textWidth: typingTextWidthSchema,
     caret: caretSettingsSchema,
-    sounds: soundSettingsSchema,
+    sounds: legacySoundV3Schema,
   }),
 });
 
 const settingsV4Schema = z.object({
   testDefaults: testDefaultsSchema,
   appearance: appearanceSchema,
+});
+
+const settingsV5Schema = z.object({
+  testDefaults: testDefaultsSchema,
+  appearance: appearanceSchema,
+  presets: z.array(presetSchema).max(MAX_PRESETS).default([]),
 });
 
 /**
@@ -138,6 +160,12 @@ export function migrateSettings(version: number, value: unknown): AppSettings | 
     const current = settingsSchema.safeParse(value);
 
     return current.success ? current.data : null;
+  }
+
+  if (version === 5) {
+    const legacy = settingsV5Schema.safeParse(value);
+
+    return legacy.success ? legacy.data : null;
   }
 
   if (version === 4) {
@@ -152,6 +180,21 @@ export function migrateSettings(version: number, value: unknown): AppSettings | 
       : null;
   }
 
+  if (version === 3) {
+    const legacy = settingsV3Schema.safeParse(value);
+
+    return legacy.success
+      ? {
+          testDefaults: legacy.data.testDefaults,
+          appearance: appearanceSchema.parse({
+            ...legacy.data.appearance,
+            motion: 'system',
+          }),
+          presets: [],
+        }
+      : null;
+  }
+
   if (version === 2) {
     const legacy = settingsV2Schema.safeParse(value);
 
@@ -159,18 +202,6 @@ export function migrateSettings(version: number, value: unknown): AppSettings | 
       ? {
           testDefaults: legacy.data.testDefaults,
           appearance: appearanceSchema.parse({ theme: legacy.data.appearance.theme }),
-          presets: [],
-        }
-      : null;
-  }
-
-  if (version === 3) {
-    const legacy = settingsV3Schema.safeParse(value);
-
-    return legacy.success
-      ? {
-          testDefaults: legacy.data.testDefaults,
-          appearance: { ...legacy.data.appearance, motion: 'system' },
           presets: [],
         }
       : null;

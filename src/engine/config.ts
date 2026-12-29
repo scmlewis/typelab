@@ -18,8 +18,8 @@ const durationSchema = z.union([z.literal(15), z.literal(30), z.literal(60), z.l
 const wordCountSchema = z.union([z.literal(10), z.literal(25), z.literal(50), z.literal(100)]);
 
 const baseConfigSchema = z.object({
-  language: z.enum(['english']),
-  vocabulary: z.enum(['english-200', 'english-1k']),
+  language: z.enum(['english', 'spanish', 'french', 'code']),
+  vocabulary: z.enum(['english-200', 'english-1k', 'spanish-200', 'french-200', 'code-ts']),
   punctuation: z.boolean(),
   numbers: z.boolean(),
   errorPolicy: z.enum(['free', 'strict', 'no-backspace']),

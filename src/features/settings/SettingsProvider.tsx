@@ -7,6 +7,7 @@ import { SettingsContext } from '@/features/settings/settingsContext';
 import type { SettingsContextValue } from '@/features/settings/settingsContext';
 import { LocalSettingsRepository } from '@/features/settings/settingsRepository';
 import type { SettingsNotice } from '@/features/settings/settingsRepository';
+import { broadcastSync, subscribeSync } from '@/lib/tabSync';
 
 export interface SettingsRepositoryLike {
   load(): Promise<{ settings: AppSettings; notice: SettingsNotice | null }>;
@@ -82,6 +83,26 @@ export function SettingsProvider({ children, repository }: SettingsProviderProps
     };
   }, [activeRepository]);
 
+  useEffect(() => {
+    return subscribeSync('settings', () => {
+      void activeRepository
+        .load()
+        .then((loaded) => {
+          if (!mounted.current) {
+            return;
+          }
+          settingsRef.current = loaded.settings;
+          setState({
+            status: 'ready',
+            settings: loaded.settings,
+            notice: loaded.notice,
+            error: null,
+          });
+        })
+        .catch(() => {});
+    });
+  }, [activeRepository]);
+
   const enqueue = useCallback((operation: () => Promise<void>): Promise<void> => {
     const attempt = saveQueue.current.then(operation);
     saveQueue.current = attempt.catch(() => {});
@@ -97,6 +118,7 @@ export function SettingsProvider({ children, repository }: SettingsProviderProps
 
       try {
         await enqueue(() => activeRepository.save(next));
+        broadcastSync('settings');
       } catch {
         if (mounted.current) {
           setState((previous) => ({
@@ -120,6 +142,7 @@ export function SettingsProvider({ children, repository }: SettingsProviderProps
 
       try {
         await enqueue(() => activeRepository.save(next));
+        broadcastSync('settings');
       } catch {
         if (mounted.current) {
           setState((previous) => ({
@@ -141,6 +164,7 @@ export function SettingsProvider({ children, repository }: SettingsProviderProps
 
       try {
         await enqueue(() => activeRepository.save(next));
+        broadcastSync('settings');
       } catch {
         if (mounted.current) {
           setState((previous) => ({
@@ -160,6 +184,7 @@ export function SettingsProvider({ children, repository }: SettingsProviderProps
 
       try {
         await enqueue(() => activeRepository.save(settings));
+        broadcastSync('settings');
       } catch {
         if (mounted.current) {
           setState((previous) => ({
@@ -178,6 +203,7 @@ export function SettingsProvider({ children, repository }: SettingsProviderProps
 
     try {
       await enqueue(() => activeRepository.reset());
+      broadcastSync('settings');
     } catch {
       if (mounted.current) {
         setState((previous) => ({

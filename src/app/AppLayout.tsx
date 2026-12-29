@@ -33,7 +33,7 @@ export function AppLayout() {
         Skip to content
       </a>
 
-      <header className="border-b border-line/80">
+      <header className="focus-dim border-b border-line/80">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <NavLink className="group flex items-center gap-3" to="/" end>
             <span
@@ -86,7 +86,7 @@ export function AppLayout() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-line/80">
+      <footer className="focus-dim border-t border-line/80">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>Local-only by design. No account. No tracking.</p>
           <div className="flex items-center gap-3 font-mono uppercase tracking-[0.16em]">

@@ -1,8 +1,23 @@
 import { useEffect } from 'react';
 
-import type { ThemePreference } from '@/features/settings/settings';
+import type { PalettePreference, ThemePreference } from '@/features/settings/settings';
 
 export type ResolvedTheme = 'light' | 'dark';
+
+export interface PaletteOption {
+  value: PalettePreference;
+  label: string;
+  swatchLight: string;
+  swatchDark: string;
+}
+
+export const PALETTE_OPTIONS: readonly PaletteOption[] = [
+  { value: 'teal', label: 'Lab Teal', swatchLight: '#1f6f5f', swatchDark: '#5fb3a1' },
+  { value: 'terracotta', label: 'Terracotta', swatchLight: '#a8451f', swatchDark: '#e07b54' },
+  { value: 'cobalt', label: 'Cobalt', swatchLight: '#1d4ed8', swatchDark: '#60a5fa' },
+  { value: 'plum', label: 'Plum', swatchLight: '#7e22ce', swatchDark: '#c084fc' },
+  { value: 'amber', label: 'Amber', swatchLight: '#9a4d09', swatchDark: '#f0a54a' },
+];
 
 const BROWSER_CHROME: Record<ResolvedTheme, string> = {
   light: '#f2f3f0',
@@ -28,6 +43,13 @@ export function applyTheme(
 
   const meta = document.querySelector('meta[name="theme-color"]');
   meta?.setAttribute('content', BROWSER_CHROME[theme]);
+}
+
+export function applyPalette(
+  palette: PalettePreference,
+  root: HTMLElement = document.documentElement,
+): void {
+  root.dataset['palette'] = palette;
 }
 
 /**
@@ -56,4 +78,10 @@ export function useTheme(preference: ThemePreference): void {
       query.removeEventListener('change', apply);
     };
   }, [preference]);
+}
+
+export function usePalette(palette: PalettePreference): void {
+  useEffect(() => {
+    applyPalette(palette);
+  }, [palette]);
 }

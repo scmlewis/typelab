@@ -25,6 +25,7 @@ import type {
   CaretStyle,
   MotionPreference,
   Preset,
+  SoundProfile,
   TestDefaults,
   ThemePreference,
   TypingFontFamily,
@@ -32,6 +33,7 @@ import type {
   TypingTextWidth,
 } from '@/features/settings/settings';
 import { useSettings } from '@/features/settings/settingsContext';
+import { PALETTE_OPTIONS } from '@/features/settings/theme';
 import { describeTestConfig } from '@/features/typing/format';
 
 const ERROR_POLICIES: readonly { value: ErrorPolicy; label: string; hint: string }[] = [
@@ -78,6 +80,12 @@ const CARET_STYLES: readonly { value: CaretStyle; label: string }[] = [
   { value: 'line', label: 'Line' },
   { value: 'block', label: 'Block' },
   { value: 'underline', label: 'Underline' },
+];
+
+const SOUND_PROFILES: readonly { value: SoundProfile; label: string }[] = [
+  { value: 'soft', label: 'Soft' },
+  { value: 'mechanical', label: 'Mechanical' },
+  { value: 'typewriter', label: 'Typewriter' },
 ];
 
 export function SettingsPage({
@@ -189,6 +197,43 @@ export function SettingsPage({
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <div>
+            <p className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-ink-muted">
+              Accent palette
+            </p>
+            <div aria-label="Accent palette" className="mt-2 flex flex-wrap gap-2" role="group">
+              {PALETTE_OPTIONS.map((option) => {
+                const active = appearance.palette === option.value;
+
+                return (
+                  <button
+                    aria-pressed={active}
+                    className={[
+                      'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                      active
+                        ? 'border-ink bg-ink text-paper'
+                        : 'border-line bg-surface text-ink hover:border-ink/40',
+                    ].join(' ')}
+                    key={option.value}
+                    onClick={() => {
+                      saveAppearance({ palette: option.value });
+                    }}
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 rounded-full"
+                      style={{ backgroundColor: option.swatchLight }}
+                    />
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4">
           <Group label="Motion">
             {MOTIONS.map((motion) => (
               <ChoiceButton
@@ -273,6 +318,15 @@ export function SettingsPage({
                 }}
               />
             </div>
+            <div className="mt-2">
+              <Check
+                checked={appearance.focusMode}
+                label="Focus mode (dim chrome while typing)"
+                onChange={(checked) => {
+                  saveAppearance({ focusMode: checked });
+                }}
+              />
+            </div>
           </div>
 
           <div className="max-w-xs">
@@ -310,6 +364,23 @@ export function SettingsPage({
               <span className="w-8 font-mono text-xs text-ink-muted">
                 {Math.round(appearance.sounds.volume * 100)}%
               </span>
+            </div>
+            <div className="mt-3">
+              <Group label="Sound profile">
+                {SOUND_PROFILES.map((profile) => (
+                  <ChoiceButton
+                    active={appearance.sounds.profile === profile.value}
+                    disabled={!appearance.sounds.enabled}
+                    key={profile.value}
+                    label={profile.label}
+                    onClick={() => {
+                      saveAppearance({
+                        sounds: { ...appearance.sounds, profile: profile.value },
+                      });
+                    }}
+                  />
+                ))}
+              </Group>
             </div>
             <p className="mt-2 text-xs leading-5 text-ink-muted">
               Sounds play only on this device, after you enable them.

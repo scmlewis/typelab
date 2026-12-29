@@ -126,7 +126,7 @@ describe('settings page', () => {
               fontSize: 'large' as const,
               textWidth: 'wide' as const,
               caret: { style: 'block' as const, blink: false },
-              sounds: { enabled: true, volume: 0.7 },
+              sounds: { enabled: true, volume: 0.7, profile: 'soft' as const },
             },
           },
           notice: null,
@@ -213,7 +213,7 @@ describe('settings page', () => {
       ...DEFAULT_SETTINGS,
       appearance: {
         ...DEFAULT_SETTINGS.appearance,
-        sounds: { enabled: true, volume: 0.5 },
+        sounds: { enabled: true, volume: 0.5, profile: 'soft' },
       },
     });
 
@@ -226,7 +226,7 @@ describe('settings page', () => {
         ...DEFAULT_SETTINGS,
         appearance: {
           ...DEFAULT_SETTINGS.appearance,
-          sounds: { enabled: true, volume: 0.35 },
+          sounds: { enabled: true, volume: 0.35, profile: 'soft' },
         },
       });
     });

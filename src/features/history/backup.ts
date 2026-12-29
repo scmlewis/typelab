@@ -50,7 +50,7 @@ export const resultSchema = z.object({
   id: z.string().min(1).max(200),
   clientTestId: z.string().min(1).max(200),
   testMode: z.enum(['timed', 'words', 'quote', 'custom']),
-  language: z.enum(['english']),
+  language: z.enum(['english', 'spanish', 'french', 'code']),
   configuration: testConfigSchema,
   promptId: z.string().min(1).max(200),
   seed: z.number().int().min(0).max(0xffffffff),

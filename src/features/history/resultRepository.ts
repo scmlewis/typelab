@@ -4,6 +4,7 @@ import type { Language, TestMode, TestResult } from '@/engine/types';
 import type { ImportSummary } from '@/features/history/backup';
 import { getTypelabDatabase } from '@/features/history/typelabDatabase';
 import type { TypelabDatabase } from '@/features/history/typelabDatabase';
+import { broadcastSync } from '@/lib/tabSync';
 
 export const DEFAULT_HISTORY_LIMIT = 50;
 export const MAX_HISTORY_LIMIT = 200;
@@ -22,9 +23,16 @@ export function storageCutoff(now: Date = new Date()): string {
   return new Date(now.getTime() - STORAGE_RETENTION_DAYS * 86_400_000).toISOString();
 }
 
+export interface HistoryCursor {
+  completedAt: string;
+  id: string;
+}
+
 export interface HistoryQuery {
   limit?: number;
   offset?: number;
+  /** Optional keyset cursor to page without offset drift on concurrent saves. */
+  before?: HistoryCursor;
   includeExcluded?: boolean;
   testMode?: TestMode;
   language?: Language;
@@ -50,6 +58,7 @@ export class LocalResultRepository {
   async save(result: TestResult): Promise<void> {
     try {
       await this.db.results.add(result);
+      broadcastSync('history');
     } catch (error) {
       // StrictMode effects and repeated imports can retry the same record.
       // Identical ids are a no-op; a different id for a taken clientTestId is
@@ -108,16 +117,27 @@ export class LocalResultRepository {
           return false;
         }
 
+        if (query.before !== undefined) {
+          if (result.completedAt > query.before.completedAt) {
+            return false;
+          }
+
+          if (result.completedAt === query.before.completedAt && result.id >= query.before.id) {
+            return false;
+          }
+        }
+
         return true;
       });
 
     const total = await collection.count();
-    const items = await collection.offset(offset).limit(limit).toArray();
+    const effectiveOffset = query.before !== undefined ? 0 : offset;
+    const items = await collection.offset(effectiveOffset).limit(limit).toArray();
 
     return {
       items,
       total,
-      hasMore: offset + items.length < total,
+      hasMore: effectiveOffset + items.length < total,
     };
   }
 
@@ -152,6 +172,7 @@ export class LocalResultRepository {
 
   async delete(id: string): Promise<void> {
     await this.db.results.delete(id);
+    broadcastSync('history');
   }
 
   /**
@@ -190,6 +211,7 @@ export class LocalResultRepository {
 
       if (keys.length > 0) {
         await this.db.results.bulkDelete(keys);
+        broadcastSync('history');
       }
 
       return keys.length;
@@ -201,6 +223,10 @@ export class LocalResultRepository {
     return this.db.transaction('rw', this.db.results, async () => {
       const count = await this.db.results.count();
       await this.db.results.clear();
+
+      if (count > 0) {
+        broadcastSync('history');
+      }
 
       return count;
     });
@@ -232,6 +258,7 @@ export class LocalResultRepository {
 
       if (fresh.length > 0) {
         await this.db.results.bulkAdd(fresh);
+        broadcastSync('history');
       }
 
       return { imported: fresh.length, duplicates, rejected: 0 };

@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyTheme, resolveTheme } from '@/features/settings/theme';
+import { applyPalette, applyTheme, resolveTheme } from '@/features/settings/theme';
 
 describe('theme preference', () => {
+  it('applies curated accent palette to the document root', () => {
+    applyPalette('terracotta');
+    expect(document.documentElement.dataset['palette']).toBe('terracotta');
+
+    applyPalette('teal');
+    expect(document.documentElement.dataset['palette']).toBe('teal');
+  });
   it('honours an explicit preference over the system', () => {
     expect(resolveTheme('light', true)).toBe('light');
     expect(resolveTheme('dark', false)).toBe('dark');

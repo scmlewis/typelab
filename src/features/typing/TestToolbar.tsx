@@ -1,17 +1,24 @@
-import { RotateCcw } from 'lucide-react';
+import { Calendar, RotateCcw } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { ChoiceButton, ChoiceGroup } from '@/components/ui/Choice';
 import { Select } from '@/components/ui/controls';
 import { Overline } from '@/components/ui/Overline';
 import { pickQuote } from '@/engine/content/quotes';
+import { VOCABULARY_OPTIONS, languageForVocabulary } from '@/engine/content/word-lists';
 import {
   DEFAULT_TIMED_CONFIG,
   DEFAULT_WORDS_CONFIG,
   DURATION_OPTIONS,
   WORD_COUNT_OPTIONS,
 } from '@/engine/config';
-import type { DurationSeconds, QuoteTestConfig, TestConfig, WordCount } from '@/engine/types';
+import type {
+  DurationSeconds,
+  QuoteTestConfig,
+  TestConfig,
+  Vocabulary,
+  WordCount,
+} from '@/engine/types';
 import type { Preset } from '@/features/settings/settings';
 
 interface TestToolbarProps {
@@ -22,6 +29,7 @@ interface TestToolbarProps {
   onChange: (config: TestConfig) => void;
   onCustomText: () => void;
   onRestart: () => void;
+  onDailyChallenge?: () => void;
   presets?: readonly Preset[];
   onApplyPreset?: (preset: Preset) => void;
 }
@@ -33,6 +41,7 @@ export function TestToolbar({
   onChange,
   onCustomText,
   onRestart,
+  onDailyChallenge,
   presets = [],
   onApplyPreset,
 }: TestToolbarProps) {
@@ -146,16 +155,24 @@ export function TestToolbar({
           />
         </ChoiceGroup>
 
-        <Button
-          aria-label="Restart test"
-          className="order-1 shrink-0 sm:order-5 sm:ml-auto"
-          onClick={onRestart}
-          size="compact"
-          variant="secondary"
-        >
-          <RotateCcw aria-hidden="true" size={13} />
-          <span className="hidden sm:inline">Restart</span>
-        </Button>
+        <div className="order-1 flex shrink-0 items-center gap-1.5 sm:order-5 sm:ml-auto">
+          {onDailyChallenge ? (
+            <Button
+              aria-label="Daily challenge"
+              disabled={disabled}
+              onClick={onDailyChallenge}
+              size="compact"
+              variant="secondary"
+            >
+              <Calendar aria-hidden="true" size={13} />
+              <span className="hidden sm:inline">Daily</span>
+            </Button>
+          ) : null}
+          <Button aria-label="Restart test" onClick={onRestart} size="compact" variant="secondary">
+            <RotateCcw aria-hidden="true" size={13} />
+            <span className="hidden sm:inline">Restart</span>
+          </Button>
+        </div>
       </div>
 
       {usesWordOptions ? (
@@ -202,15 +219,20 @@ export function TestToolbar({
               density="sm"
               disabled={disabled}
               onChange={(event) => {
+                const nextVocabulary = event.target.value as Vocabulary;
                 onChange({
                   ...config,
-                  vocabulary: event.target.value === 'english-1k' ? 'english-1k' : 'english-200',
+                  vocabulary: nextVocabulary,
+                  language: languageForVocabulary(nextVocabulary),
                 });
               }}
               value={config.vocabulary}
             >
-              <option value="english-200">Top 200</option>
-              <option value="english-1k">Top 1,000</option>
+              {VOCABULARY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.shortLabel}
+                </option>
+              ))}
             </Select>
           </label>
 
