@@ -24,6 +24,7 @@ import type {
   Appearance,
   CaretStyle,
   MotionPreference,
+  PaceCaretMode,
   Preset,
   SoundProfile,
   TestDefaults,
@@ -86,6 +87,15 @@ const SOUND_PROFILES: readonly { value: SoundProfile; label: string }[] = [
   { value: 'soft', label: 'Soft' },
   { value: 'mechanical', label: 'Mechanical' },
   { value: 'typewriter', label: 'Typewriter' },
+];
+
+const PACE_CARETS: readonly { value: PaceCaretMode; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'pb', label: 'PB' },
+  { value: '60', label: '60' },
+  { value: '80', label: '80' },
+  { value: '100', label: '100' },
+  { value: '120', label: '120' },
 ];
 
 export function SettingsPage({
@@ -326,6 +336,20 @@ export function SettingsPage({
                   saveAppearance({ focusMode: checked });
                 }}
               />
+            </div>
+            <div className="mt-4">
+              <Group label="Pace caret (WPM)">
+                {PACE_CARETS.map((pace) => (
+                  <ChoiceButton
+                    active={appearance.paceCaret === pace.value}
+                    key={pace.value}
+                    label={pace.label}
+                    onClick={() => {
+                      saveAppearance({ paceCaret: pace.value });
+                    }}
+                  />
+                ))}
+              </Group>
             </div>
           </div>
 

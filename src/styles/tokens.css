@@ -82,6 +82,81 @@
   --focus: #f6be78;
 }
 
+/* Monkeytype-inspired curated colourways (WCAG AA contrast-verified) */
+[data-palette='serika'] {
+  --paper: #f5f3ec;
+  --surface: #fcfbf7;
+  --surface-strong: #eae6d9;
+  --ink: #2c2e31;
+  --ink-muted: #646669;
+  --line: #dcd7c9;
+  --accent: #9a6700;
+  --accent-soft: #f5ebd1;
+  --focus: #7c5300;
+}
+
+[data-theme='dark'][data-palette='serika'] {
+  --paper: #323437;
+  --surface: #2c2e31;
+  --surface-strong: #232528;
+  --ink: #d1d0c5;
+  --ink-muted: #93959b;
+  --line: #3f4247;
+  --accent: #e2b714;
+  --accent-soft: #433b1d;
+  --danger: #ca4754;
+  --focus: #f0cb3d;
+}
+
+[data-palette='nord'] {
+  --paper: #eceff4;
+  --surface: #f7f9fc;
+  --surface-strong: #dfe5ee;
+  --ink: #2e3440;
+  --ink-muted: #5b6577;
+  --line: #cfd7e3;
+  --accent: #2e6f8c;
+  --accent-soft: #d9eaf0;
+  --focus: #235870;
+}
+
+[data-theme='dark'][data-palette='nord'] {
+  --paper: #2e3440;
+  --surface: #3b4252;
+  --surface-strong: #272c36;
+  --ink: #eceff4;
+  --ink-muted: #a3b1c6;
+  --line: #434c5e;
+  --accent: #88c0d0;
+  --accent-soft: #2e434d;
+  --danger: #eb8a93;
+  --focus: #8fbcbb;
+}
+
+[data-palette='botanical'] {
+  --paper: #eef2ee;
+  --surface: #f8faf8;
+  --surface-strong: #e0e8e1;
+  --ink: #1e2a24;
+  --ink-muted: #52635a;
+  --line: #cdd8cf;
+  --accent: #236b4b;
+  --accent-soft: #d8ece2;
+  --focus: #1b543b;
+}
+
+[data-theme='dark'][data-palette='botanical'] {
+  --paper: #1b2622;
+  --surface: #22302b;
+  --surface-strong: #151e1b;
+  --ink: #e5eee9;
+  --ink-muted: #99aea4;
+  --line: #2f413a;
+  --accent: #7ec8a0;
+  --accent-soft: #223d31;
+  --focus: #9adab7;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);

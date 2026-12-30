@@ -14,6 +14,7 @@ import { formatDailyKey } from '@/features/typing/dailyChallenge';
 import type {
   Appearance,
   CaretStyle,
+  PaceCaretMode,
   Preset,
   SoundProfile,
   ThemePreference,
@@ -67,6 +68,15 @@ const SOUND_PROFILES: readonly { value: SoundProfile; label: string }[] = [
   { value: 'soft', label: 'Sound profile: Soft' },
   { value: 'mechanical', label: 'Sound profile: Mechanical' },
   { value: 'typewriter', label: 'Sound profile: Typewriter' },
+];
+
+const PACE_CARETS: readonly { value: PaceCaretMode; label: string }[] = [
+  { value: 'off', label: 'Pace caret: Off' },
+  { value: 'pb', label: 'Pace caret: Personal best' },
+  { value: '60', label: 'Pace caret: 60 WPM' },
+  { value: '80', label: 'Pace caret: 80 WPM' },
+  { value: '100', label: 'Pace caret: 100 WPM' },
+  { value: '120', label: 'Pace caret: 120 WPM' },
 ];
 
 export function CommandPalette({
@@ -340,6 +350,19 @@ export function CommandPalette({
         keywords: `caret cursor ${caret.value}`,
         run: () => {
           onUpdateAppearance({ caret: { ...appearance.caret, style: caret.value } });
+        },
+      });
+    }
+
+    for (const pace of PACE_CARETS) {
+      list.push({
+        id: `pace-${pace.value}`,
+        group: 'Appearance',
+        label: pace.label,
+        active: appearance.paceCaret === pace.value,
+        keywords: `pace caret ghost racer wpm ${pace.value}`,
+        run: () => {
+          onUpdateAppearance({ paceCaret: pace.value });
         },
       });
     }

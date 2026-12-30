@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { getCategoryKey, getComparableCategoryKey } from '@/engine/config';
@@ -89,6 +90,7 @@ export function TypingTest() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [comparison, setComparison] = useState<BenchComparison>(null);
+  const [categoryPbWpm, setCategoryPbWpm] = useState<number | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const status = useTypingSelector(session.store, (state) => state.snapshot.status);
@@ -338,8 +340,57 @@ export function TypingTest() {
     [session.config.vocabulary, startCustomText],
   );
 
+  // Load personal best WPM for the current category when Pace Caret is set to 'pb'.
+  useEffect(() => {
+    if (settings.appearance.paceCaret !== 'pb') {
+      setCategoryPbWpm(null);
+      return;
+    }
+
+    const key = getComparableCategoryKey(session.config);
+
+    if (key === null) {
+      setCategoryPbWpm(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    repository
+      .getPersonalBest(key)
+      .then((best) => {
+        if (!cancelled) {
+          setCategoryPbWpm(best ? Math.round(best.netWpm) : null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCategoryPbWpm(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [repository, session.config, settings.appearance.paceCaret]);
+
+  const paceWpm = useMemo(() => {
+    const mode = settings.appearance.paceCaret;
+
+    if (mode === 'off') {
+      return null;
+    }
+
+    if (mode === 'pb') {
+      return categoryPbWpm;
+    }
+
+    const numeric = Number(mode);
+    return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+  }, [categoryPbWpm, settings.appearance.paceCaret]);
+
   return (
-    <div className="mt-6 rounded-card border border-line bg-surface p-5 shadow-card sm:mt-8 sm:p-8">
+    <div className="mt-5 sm:mt-8">
       <div className="focus-dim">
         <TestToolbar
           config={session.config}
@@ -359,13 +410,15 @@ export function TypingTest() {
       </div>
 
       {customOpen ? (
-        <CustomTextPanel
-          initialText={session.config.mode === 'custom' ? session.config.customText : ''}
-          onCancel={() => {
-            setCustomOpen(false);
-          }}
-          onStart={startCustomText}
-        />
+        <div className="mt-6 rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
+          <CustomTextPanel
+            initialText={session.config.mode === 'custom' ? session.config.customText : ''}
+            onCancel={() => {
+              setCustomOpen(false);
+            }}
+            onStart={startCustomText}
+          />
+        </div>
       ) : terminal ? (
         <>
           <ResultPanel
@@ -411,34 +464,73 @@ export function TypingTest() {
         </>
       ) : (
         <>
-          <LiveStats config={session.config} store={session.store} />
-          <TypingSurface appearance={settings.appearance} store={session.store} />
+          <LiveStats
+            config={session.config}
+            store={session.store}
+            textWidth={settings.appearance.textWidth}
+          />
+          <TypingSurface appearance={settings.appearance} paceWpm={paceWpm} store={session.store} />
           {quote ? (
             <p
-              className="mt-5 text-right font-display text-sm leading-6 text-ink-muted"
+              className="mx-auto mt-3 max-w-3xl text-right font-display text-sm leading-6 text-ink-muted"
               data-testid="quote-source"
             >
               <cite>{quote.source}</cite> · {quote.author}
             </p>
           ) : null}
+          <div className="focus-dim mt-5 flex justify-center">
+            <button
+              aria-label="Quick restart"
+              className="inline-flex size-10 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-strong/70 hover:text-ink"
+              onClick={nextTest}
+              title="Restart test (Tab + Enter)"
+              type="button"
+            >
+              <RotateCcw aria-hidden="true" size={16} />
+            </button>
+          </div>
         </>
       )}
 
-      <div className="focus-dim mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-4 text-xs leading-5 text-ink-muted">
-        <p>
-          {customOpen
-            ? 'Esc closes this panel. Tab moves focus.'
-            : 'Tab moves focus. Esc ends the run. Tab + Enter or Ctrl + Enter restarts with the same settings.'}
-        </p>
+      <div className="focus-dim mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-ink-muted">
+        {customOpen ? (
+          <span>
+            <kbd className="rounded bg-surface-strong px-1.5 py-0.5 font-mono text-[0.65rem] text-ink">
+              esc
+            </kbd>{' '}
+            close panel
+          </span>
+        ) : (
+          <>
+            <span>
+              <kbd className="rounded bg-surface-strong px-1.5 py-0.5 font-mono text-[0.65rem] text-ink">
+                tab
+              </kbd>{' '}
+              +{' '}
+              <kbd className="rounded bg-surface-strong px-1.5 py-0.5 font-mono text-[0.65rem] text-ink">
+                enter
+              </kbd>{' '}
+              — restart
+            </span>
+            <span>
+              <kbd className="rounded bg-surface-strong px-1.5 py-0.5 font-mono text-[0.65rem] text-ink">
+                esc
+              </kbd>{' '}
+              — cancel
+            </span>
+          </>
+        )}
         <button
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line/80 px-2 py-1 font-mono text-[0.65rem] uppercase tracking-[0.12em] text-ink-muted transition-colors hover:border-ink/40 hover:text-ink"
+          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-ink-muted transition-colors hover:bg-surface-strong/70 hover:text-ink"
           onClick={() => {
             setPaletteOpen(true);
           }}
           type="button"
         >
-          <span>Commands</span>
-          <kbd className="text-ink">Ctrl K</kbd>
+          <kbd className="rounded bg-surface-strong px-1.5 py-0.5 font-mono text-[0.65rem] text-ink">
+            ctrl + k
+          </kbd>
+          <span>— commands</span>
         </button>
       </div>
 

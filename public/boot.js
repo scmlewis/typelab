@@ -13,7 +13,16 @@
 
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 
-    const palettes = new Set(['teal', 'terracotta', 'cobalt', 'plum', 'amber']);
+    const palettes = new Set([
+      'teal',
+      'terracotta',
+      'cobalt',
+      'plum',
+      'amber',
+      'serika',
+      'nord',
+      'botanical',
+    ]);
     const palette = palettes.has(appearance.palette) ? appearance.palette : 'teal';
 
     document.documentElement.dataset.palette = palette;

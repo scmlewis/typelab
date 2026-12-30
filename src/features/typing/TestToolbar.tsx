@@ -1,8 +1,6 @@
-import { Calendar, RotateCcw } from 'lucide-react';
+import { AtSign, Calendar, Globe, Hash, RotateCcw } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
-import { ChoiceButton, ChoiceGroup } from '@/components/ui/Choice';
-import { Select } from '@/components/ui/controls';
 import { Overline } from '@/components/ui/Overline';
 import { pickQuote } from '@/engine/content/quotes';
 import { VOCABULARY_OPTIONS, languageForVocabulary } from '@/engine/content/word-lists';
@@ -32,6 +30,40 @@ interface TestToolbarProps {
   onDailyChallenge?: () => void;
   presets?: readonly Preset[];
   onApplyPreset?: (preset: Preset) => void;
+}
+
+function PillButton({
+  active = false,
+  disabled,
+  label,
+  onClick,
+  icon,
+}: {
+  active?: boolean;
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <button
+      aria-pressed={active}
+      className={[
+        'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-mono text-xs transition-colors disabled:pointer-events-none disabled:opacity-45',
+        active ? 'bg-surface text-accent font-semibold shadow-xs' : 'text-ink-muted hover:text-ink',
+      ].join(' ')}
+      disabled={disabled}
+      onClick={onClick}
+      type="button"
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function Divider() {
+  return <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-line sm:inline-block" />;
 }
 
 export function TestToolbar({
@@ -92,11 +124,11 @@ export function TestToolbar({
   };
 
   return (
-    <div className="mt-6 border-b border-line/80 pb-3 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3 sm:pb-4">
+    <div className="flex flex-col items-center gap-3">
       {presets.length > 0 ? (
         <div
           aria-label="Saved presets"
-          className="mb-3 flex w-full flex-wrap items-center gap-2 border-b border-line/70 pb-3 sm:order-first"
+          className="flex flex-wrap items-center justify-center gap-2"
           role="group"
         >
           <Overline>Presets</Overline>
@@ -117,149 +149,153 @@ export function TestToolbar({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 sm:contents">
-        <ChoiceGroup className="shrink-0 sm:order-1" frame="outline" label="Test mode">
-          <ChoiceButton
+      {/* Monkeytype-style centered floating pill bar */}
+      <div className="flex w-fit max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-line/70 bg-surface-strong/60 px-2.5 py-1.5">
+        {usesWordOptions ? (
+          <>
+            <div aria-label="Modifiers" className="flex items-center gap-0.5" role="group">
+              <PillButton
+                active={config.punctuation}
+                disabled={disabled}
+                icon={<AtSign aria-hidden="true" size={12} />}
+                label="Punctuation"
+                onClick={() => {
+                  onChange({ ...config, punctuation: !config.punctuation });
+                }}
+              />
+              <PillButton
+                active={config.numbers}
+                disabled={disabled}
+                icon={<Hash aria-hidden="true" size={12} />}
+                label="Numbers"
+                onClick={() => {
+                  onChange({ ...config, numbers: !config.numbers });
+                }}
+              />
+            </div>
+            <Divider />
+          </>
+        ) : null}
+
+        <div aria-label="Test mode" className="flex items-center gap-0.5" role="group">
+          <PillButton
             active={activeMode === 'timed'}
             disabled={disabled}
             label="Time"
             onClick={() => {
               switchMode('timed');
             }}
-            size="md"
           />
-          <ChoiceButton
+          <PillButton
             active={activeMode === 'words'}
             disabled={disabled}
             label="Words"
             onClick={() => {
               switchMode('words');
             }}
-            size="md"
           />
-          <ChoiceButton
+          <PillButton
             active={activeMode === 'quote'}
             disabled={disabled}
             label="Quote"
             onClick={() => {
               switchMode('quote');
             }}
-            size="md"
           />
-          <ChoiceButton
+          <PillButton
             active={activeMode === 'custom'}
             disabled={disabled}
             label="Text"
             onClick={onCustomText}
-            size="md"
           />
-        </ChoiceGroup>
-
-        <div className="order-1 flex shrink-0 items-center gap-1.5 sm:order-5 sm:ml-auto">
           {onDailyChallenge ? (
-            <Button
+            <button
               aria-label="Daily challenge"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-mono text-xs text-ink-muted transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-45"
               disabled={disabled}
               onClick={onDailyChallenge}
-              size="compact"
-              variant="secondary"
+              type="button"
             >
-              <Calendar aria-hidden="true" size={13} />
+              <Calendar aria-hidden="true" size={12} />
               <span className="hidden sm:inline">Daily</span>
-            </Button>
+            </button>
           ) : null}
-          <Button aria-label="Restart test" onClick={onRestart} size="compact" variant="secondary">
-            <RotateCcw aria-hidden="true" size={13} />
-            <span className="hidden sm:inline">Restart</span>
-          </Button>
         </div>
+
+        {usesWordOptions ? (
+          <>
+            <Divider />
+            {activeMode === 'timed' ? (
+              <div aria-label="Duration" className="flex items-center gap-0.5" role="group">
+                {DURATION_OPTIONS.map((duration) => (
+                  <PillButton
+                    active={config.durationSeconds === duration}
+                    disabled={disabled}
+                    key={duration}
+                    label={String(duration)}
+                    onClick={() => {
+                      setDuration(duration);
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div aria-label="Word count" className="flex items-center gap-0.5" role="group">
+                {WORD_COUNT_OPTIONS.map((count) => (
+                  <PillButton
+                    active={config.wordCount === count}
+                    disabled={disabled}
+                    key={count}
+                    label={String(count)}
+                    onClick={() => {
+                      setWordCount(count);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+
+            <Divider />
+
+            <label className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono text-xs text-ink-muted hover:text-ink">
+              <Globe aria-hidden="true" size={12} />
+              <select
+                aria-label="Vocabulary"
+                className="cursor-pointer bg-transparent font-mono text-xs text-ink focus:outline-none disabled:opacity-45"
+                disabled={disabled}
+                onChange={(event) => {
+                  const nextVocabulary = event.target.value as Vocabulary;
+                  onChange({
+                    ...config,
+                    vocabulary: nextVocabulary,
+                    language: languageForVocabulary(nextVocabulary),
+                  });
+                }}
+                value={config.vocabulary}
+              >
+                {VOCABULARY_OPTIONS.map((option) => (
+                  <option className="bg-surface text-ink" key={option.value} value={option.value}>
+                    {option.shortLabel}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : null}
+
+        <Divider />
+
+        <button
+          aria-label="Restart test"
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-mono text-xs text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+          onClick={onRestart}
+          title="Restart test (Tab + Enter)"
+          type="button"
+        >
+          <RotateCcw aria-hidden="true" size={13} />
+          <span className="sr-only">Restart</span>
+        </button>
       </div>
-
-      {usesWordOptions ? (
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-0 sm:contents">
-          {activeMode === 'timed' ? (
-            <ChoiceGroup className="items-center sm:order-2" label="Duration">
-              {DURATION_OPTIONS.map((duration) => (
-                <ChoiceButton
-                  active={config.durationSeconds === duration}
-                  disabled={disabled}
-                  key={duration}
-                  label={String(duration)}
-                  onClick={() => {
-                    setDuration(duration);
-                  }}
-                  size="xs"
-                  tone="soft"
-                />
-              ))}
-            </ChoiceGroup>
-          ) : (
-            <ChoiceGroup className="items-center sm:order-2" label="Word count">
-              {WORD_COUNT_OPTIONS.map((count) => (
-                <ChoiceButton
-                  active={config.wordCount === count}
-                  disabled={disabled}
-                  key={count}
-                  label={String(count)}
-                  onClick={() => {
-                    setWordCount(count);
-                  }}
-                  size="xs"
-                  tone="soft"
-                />
-              ))}
-            </ChoiceGroup>
-          )}
-
-          <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-ink-muted sm:order-3 sm:flex-none">
-            <span className="hidden font-mono uppercase tracking-[0.14em] sm:inline">List</span>
-            <Select
-              aria-label="Vocabulary"
-              className="min-w-0 flex-1 sm:flex-none"
-              density="sm"
-              disabled={disabled}
-              onChange={(event) => {
-                const nextVocabulary = event.target.value as Vocabulary;
-                onChange({
-                  ...config,
-                  vocabulary: nextVocabulary,
-                  language: languageForVocabulary(nextVocabulary),
-                });
-              }}
-              value={config.vocabulary}
-            >
-              {VOCABULARY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.shortLabel}
-                </option>
-              ))}
-            </Select>
-          </label>
-
-          <ChoiceGroup className="items-center sm:order-4" label="Modifiers">
-            <ChoiceButton
-              active={config.punctuation}
-              disabled={disabled}
-              label="Punctuation"
-              onClick={() => {
-                onChange({ ...config, punctuation: !config.punctuation });
-              }}
-              size="xs"
-              tone="soft"
-            />
-            <ChoiceButton
-              active={config.numbers}
-              disabled={disabled}
-              label="Numbers"
-              onClick={() => {
-                onChange({ ...config, numbers: !config.numbers });
-              }}
-              size="xs"
-              tone="soft"
-            />
-          </ChoiceGroup>
-        </div>
-      ) : null}
     </div>
   );
 }

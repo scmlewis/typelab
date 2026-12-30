@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { Lock } from 'lucide-react';
 
 import { InputAdapter } from '@/engine/input';
 import { DEFAULT_SETTINGS } from '@/features/settings/settings';
@@ -39,6 +40,8 @@ const WIDTH_CLASS: Record<TypingTextWidth, string> = {
 interface TypingSurfaceProps {
   store: TypingStore;
   appearance?: Appearance;
+  /** Optional target WPM for the translucent ghost pace caret. */
+  paceWpm?: number | null;
   /** Test seam; production surfaces create their own opt-in sound player. */
   soundPlayer?: SoundPlayer;
 }
@@ -46,11 +49,14 @@ interface TypingSurfaceProps {
 export function TypingSurface({
   store,
   appearance = DEFAULT_SETTINGS.appearance,
+  paceWpm = null,
   soundPlayer,
 }: TypingSurfaceProps) {
   useTypingSelector(store, (state) => state.revision);
+  const elapsedMs = useTypingSelector(store, (state) => state.snapshot.elapsedMs);
   const snapshot = store.getState().snapshot;
   const [focused, setFocused] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,6 +64,7 @@ export function TypingSurface({
   const activeWordRef = useRef<HTMLSpanElement>(null);
   const caretAnchorRef = useRef<HTMLSpanElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
+  const paceCaretRef = useRef<HTMLSpanElement>(null);
   const soundsRef = useRef<TypingSounds | null>(null);
 
   if (soundsRef.current === null) {
@@ -75,6 +82,23 @@ export function TypingSurface({
 
     return () => {
       sounds?.dispose();
+    };
+  }, []);
+
+  // Track Caps Lock state so users get an immediate Monkeytype-style warning pill.
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (typeof event.getModifierState === 'function') {
+        setCapsLock(event.getModifierState('CapsLock'));
+      }
+    };
+
+    window.addEventListener('keydown', handleKey, { passive: true });
+    window.addEventListener('keyup', handleKey, { passive: true });
+
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('keyup', handleKey);
     };
   }, []);
 
@@ -219,6 +243,62 @@ export function TypingSurface({
     appearance.caret.style,
   ]);
 
+  // Position the ghost pace caret based on elapsed time and target WPM.
+  useLayoutEffect(() => {
+    const paceEl = paceCaretRef.current;
+    const wrapper = wordsWrapperRef.current;
+
+    if (!paceEl || !wrapper || !paceWpm || paceWpm <= 0 || snapshot.status !== 'running') {
+      return;
+    }
+
+    const expectedChars = Math.floor((paceWpm * 5 * elapsedMs) / 60_000);
+    let remaining = expectedChars;
+    let targetWordIdx = 0;
+    let targetCharIdx = 0;
+
+    for (let i = 0; i < snapshot.prompt.words.length; i += 1) {
+      const wordLen = (snapshot.prompt.words[i] ?? '').length;
+
+      if (remaining <= wordLen) {
+        targetWordIdx = i;
+        targetCharIdx = remaining;
+        break;
+      }
+
+      remaining -= wordLen + 1; // +1 for space separator
+      targetWordIdx = i;
+      targetCharIdx = wordLen;
+    }
+
+    const wordEl = wrapper.querySelector<HTMLElement>(`[data-word-index="${targetWordIdx}"]`);
+
+    if (!wordEl) {
+      return;
+    }
+
+    const charEls = wordEl.querySelectorAll<HTMLElement>('[data-state]');
+    const wrapperRect = wrapper.getBoundingClientRect();
+    let x: number;
+    let y: number;
+
+    if (targetCharIdx < charEls.length) {
+      const rect = charEls[targetCharIdx]!.getBoundingClientRect();
+      x = rect.left - wrapperRect.left;
+      y = rect.top - wrapperRect.top;
+    } else if (charEls.length > 0) {
+      const rect = charEls[charEls.length - 1]!.getBoundingClientRect();
+      x = rect.right - wrapperRect.left;
+      y = rect.top - wrapperRect.top;
+    } else {
+      const rect = wordEl.getBoundingClientRect();
+      x = rect.left - wrapperRect.left;
+      y = rect.top - wrapperRect.top;
+    }
+
+    paceEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }, [elapsedMs, paceWpm, snapshot.prompt.words, snapshot.status]);
+
   useEffect(() => {
     const wrapper = wordsWrapperRef.current;
 
@@ -243,10 +323,24 @@ export function TypingSurface({
     Math.max(WINDOW_SIZE, snapshot.activeWordIndex + WINDOW_BEFORE),
   );
   const showCaret = status !== 'completed' && status !== 'failed' && status !== 'cancelled';
+  const showPaceCaret = showCaret && status === 'running' && paceWpm !== null && paceWpm > 0;
   const showOverlay = !focused && showCaret;
 
   return (
-    <div className="relative mt-5 sm:mt-6">
+    <div className="relative mt-3 sm:mt-4">
+      {capsLock ? (
+        <div className="mb-3 flex justify-center">
+          <p
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-3 py-1 font-mono text-xs font-medium text-accent"
+            data-testid="caps-lock-warning"
+            role="status"
+          >
+            <Lock aria-hidden="true" size={12} />
+            Caps Lock
+          </p>
+        </div>
+      ) : null}
+
       <div
         className={[
           'relative h-[6.3em] overflow-hidden',
@@ -271,6 +365,14 @@ export function TypingSurface({
           style={{ height: '100%', overflow: 'hidden' }}
         >
           <div aria-hidden="true" className="relative whitespace-normal" ref={wordsWrapperRef}>
+            {showPaceCaret ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 z-10 h-[1.05em] w-[2px] bg-ink-muted/45 transition-transform duration-100 ease-linear will-change-transform"
+                data-testid="pace-caret"
+                ref={paceCaretRef}
+              />
+            ) : null}
             {showCaret ? <Caret caret={appearance.caret} caretRef={caretRef} /> : null}
             {snapshot.prompt.words.slice(0, windowEnd).map((word, wordIndex) => {
               const isActive = wordIndex === snapshot.activeWordIndex && showCaret;
@@ -304,7 +406,7 @@ export function TypingSurface({
         />
 
         {showOverlay ? (
-          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-paper/95">
+          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-paper/90 backdrop-blur-[2px]">
             <p className="max-w-sm rounded-xl border border-line/80 bg-surface px-5 py-3 text-center text-sm leading-6 text-ink-muted shadow-sm">
               {status === 'idle'
                 ? 'Click here or start typing.'
@@ -314,11 +416,17 @@ export function TypingSurface({
         ) : null}
       </div>
 
-      <div className="mt-3 flex min-h-5 items-center justify-between gap-4 text-xs text-ink-muted">
+      <div
+        className={[
+          'mx-auto mt-3 flex min-h-5 items-center justify-between gap-4 text-xs text-ink-muted',
+          WIDTH_CLASS[appearance.textWidth],
+        ].join(' ')}
+      >
         <p aria-live="polite" className="text-danger">
           {notice}
         </p>
         <p className="ml-auto font-mono uppercase tracking-[0.14em]">
+          {paceWpm && paceWpm > 0 && status === 'running' ? `Pace ${paceWpm} WPM · ` : ''}
           {status === 'idle' ? 'Ready' : status === 'running' ? 'Recording' : status}
         </p>
       </div>

@@ -3,7 +3,7 @@ import { ArrowRight, Repeat2, Target, Trophy } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/Button';
-import { HeroStat, Metric } from '@/components/ui/Metric';
+import { Metric } from '@/components/ui/Metric';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { getQuoteById } from '@/engine/content/quotes';
 import type { EngineStatus, TestResult } from '@/engine/types';
@@ -59,9 +59,13 @@ export function ResultPanel({
       : null;
 
   return (
-    <section aria-live="polite" className="mt-8 pt-2" data-testid="result-panel">
-      <div className="flex flex-wrap items-start justify-between gap-8">
-        <div className="max-w-md">
+    <section
+      aria-live="polite"
+      className="mt-6 rounded-card border border-line bg-surface p-6 shadow-card sm:p-8"
+      data-testid="result-panel"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <p className="font-mono text-[0.7rem] uppercase tracking-[0.18em] text-accent">
               {cancelled ? 'Test / cancelled' : failed ? 'Result / failed' : 'Result / recorded'}
@@ -83,10 +87,10 @@ export function ResultPanel({
               </span>
             ) : null}
           </div>
-          <h2 className="mt-3 font-display text-3xl leading-tight tracking-tight sm:text-4xl">
+          <h2 className="mt-2 font-display text-2xl leading-tight tracking-tight sm:text-3xl">
             {cancelled ? 'Run cancelled.' : failed ? 'Run ended early.' : 'Run complete.'}
           </h2>
-          <p className="mt-3 text-sm leading-6 text-ink-muted">
+          <p className="mt-1 text-xs leading-5 text-ink-muted">
             {cancelled
               ? 'Nothing was recorded. Start another run when you are ready.'
               : failed
@@ -94,46 +98,58 @@ export function ResultPanel({
                 : `${describeResultMode(result)} · ${formatLanguage(result.language)} · ${formatTimestamp(result.completedAt)}`}
           </p>
         </div>
-
-        {result ? (
-          <dl className="sm:text-right">
-            <HeroStat
-              caption={`${formatPercent(result.accuracy, 1)} accuracy`}
-              label="Net WPM"
-              value={result.netWpm.toFixed(0)}
-              valueTestId="result-net-wpm"
-            />
-          </dl>
-        ) : null}
       </div>
 
       {result ? (
         <>
+          {/* Monkeytype-style split hero: stacked WPM + ACC on the left, SpeedChart on the right */}
+          <div className="mt-6 grid gap-8 lg:grid-cols-[180px_1fr] lg:items-center">
+            <dl className="flex flex-row flex-wrap gap-8 lg:flex-col lg:gap-5">
+              <div>
+                <dt className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">
+                  wpm
+                </dt>
+                <dd
+                  className="mt-1 font-mono text-5xl font-semibold leading-none tabular-nums text-accent sm:text-6xl"
+                  data-testid="result-net-wpm"
+                >
+                  {result.netWpm.toFixed(0)}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">
+                  acc
+                </dt>
+                <dd className="mt-1 font-mono text-4xl font-semibold leading-none tabular-nums text-accent sm:text-5xl">
+                  {formatPercent(result.accuracy, 0)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="min-w-0">
+              {result.samples.length >= 2 ? (
+                <Suspense
+                  fallback={<p className="py-10 text-xs text-ink-muted">Loading speed chart…</p>}
+                >
+                  <SpeedChart samples={result.samples} />
+                </Suspense>
+              ) : (
+                <p className="rounded-xl border border-line/70 bg-paper/60 px-4 py-6 text-xs text-ink-muted">
+                  Run a few seconds longer to plot your per-second speed curve here.
+                </p>
+              )}
+            </div>
+          </div>
+
           <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-4">
             <Metric label="Raw WPM" value={result.rawWpm.toFixed(1)} />
-            <Metric label="Accuracy" value={formatPercent(result.accuracy, 1)} />
+            <Metric
+              label="Characters"
+              value={`${result.characterStatistics.correct}/${result.characterStatistics.incorrect}/${result.characterStatistics.extra}/${result.characterStatistics.missed}`}
+            />
             <Metric label="Consistency" value={formatPercent(result.consistency, 1)} />
             <Metric label="Time" value={formatDuration(result.durationMs)} />
           </dl>
-
-          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line/70 pt-5 sm:grid-cols-4">
-            <Metric label="Correct" size="sm" value={result.characterStatistics.correct} />
-            <Metric label="Incorrect" size="sm" value={result.characterStatistics.incorrect} />
-            <Metric label="Extra" size="sm" value={result.characterStatistics.extra} />
-            <Metric label="Missed" size="sm" value={result.characterStatistics.missed} />
-          </dl>
-
-          {result.samples.length >= 2 ? (
-            <Suspense
-              fallback={
-                <p className="mt-8 border-t border-line pt-6 text-xs text-ink-muted">
-                  Loading speed chart…
-                </p>
-              }
-            >
-              <SpeedChart samples={result.samples} />
-            </Suspense>
-          ) : null}
 
           {keyStats && keyStats.size > 0 ? (
             <KeyboardHeatmap onTrainWeakKeys={onTrainWeakKeys} stats={keyStats} />

@@ -13,6 +13,9 @@ export interface PaletteOption {
 
 export const PALETTE_OPTIONS: readonly PaletteOption[] = [
   { value: 'teal', label: 'Lab Teal', swatchLight: '#1f6f5f', swatchDark: '#5fb3a1' },
+  { value: 'serika', label: 'Serika', swatchLight: '#9a6700', swatchDark: '#e2b714' },
+  { value: 'nord', label: 'Nord', swatchLight: '#2e6f8c', swatchDark: '#88c0d0' },
+  { value: 'botanical', label: 'Botanical', swatchLight: '#236b4b', swatchDark: '#7ec8a0' },
   { value: 'terracotta', label: 'Terracotta', swatchLight: '#a8451f', swatchDark: '#e07b54' },
   { value: 'cobalt', label: 'Cobalt', swatchLight: '#1d4ed8', swatchDark: '#60a5fa' },
   { value: 'plum', label: 'Plum', swatchLight: '#7e22ce', swatchDark: '#c084fc' },

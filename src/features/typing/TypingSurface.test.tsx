@@ -81,6 +81,19 @@ describe('typing surface appearance', () => {
 
     expect(caretIndicator(screen.getByTestId('typing-caret'))).toHaveClass('typing-caret');
   });
+
+  it('shows the ghost pace caret only while a run is actively recording', () => {
+    const store = createStore();
+    const firstChar = (store.getState().snapshot.prompt.words[0] ?? 'a').charAt(0);
+
+    render(<TypingSurface paceWpm={80} store={store} />);
+
+    expect(screen.queryByTestId('pace-caret')).not.toBeInTheDocument();
+
+    fireEvent.input(screen.getByLabelText('Typing input'), { target: { value: firstChar } });
+
+    expect(screen.getByTestId('pace-caret')).toBeInTheDocument();
+  });
 });
 
 describe('typing surface sounds', () => {

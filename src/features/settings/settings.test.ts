@@ -37,6 +37,7 @@ describe('settings schema', () => {
       caret: { style: 'line', blink: true },
       sounds: { enabled: false, volume: 0.5, profile: 'soft' },
       focusMode: true,
+      paceCaret: 'off',
     });
   });
 
@@ -190,6 +191,7 @@ describe('settings migration', () => {
         motion: 'system',
         sounds: { enabled: true, volume: 0.6, profile: 'soft' },
         focusMode: true,
+        paceCaret: 'off',
       },
       presets: [],
     });

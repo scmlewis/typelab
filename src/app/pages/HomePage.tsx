@@ -11,21 +11,15 @@ export function HomePage() {
   return (
     <>
       <section aria-labelledby="bench-title">
-        <div className="focus-dim flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <h1
-              className="mt-2 font-display text-4xl leading-none tracking-tight sm:mt-3 sm:text-5xl"
-              id="bench-title"
-            >
-              The typing bench.
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-ink-muted sm:hidden">
-              A quiet test of speed and accuracy.
-            </p>
-          </div>
-          <p className="hidden max-w-sm text-sm leading-6 text-ink-muted sm:block">
-            A quiet test of speed and accuracy. No account, no cloud, no tracking. Results stay in
-            this browser.
+        <div className="focus-dim flex flex-wrap items-baseline justify-between gap-4">
+          <h1
+            className="font-display text-2xl leading-none tracking-tight sm:text-3xl"
+            id="bench-title"
+          >
+            The typing bench.
+          </h1>
+          <p className="hidden text-xs leading-5 text-ink-muted sm:block">
+            Local-first speed and accuracy. No account, no tracking.
           </p>
         </div>
 

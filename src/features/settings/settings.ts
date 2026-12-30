@@ -22,7 +22,17 @@ export const testDefaultsSchema = z.object({
 });
 
 export const themePreferenceSchema = z.enum(['light', 'dark', 'system']);
-export const palettePreferenceSchema = z.enum(['teal', 'terracotta', 'cobalt', 'plum', 'amber']);
+export const palettePreferenceSchema = z.enum([
+  'teal',
+  'terracotta',
+  'cobalt',
+  'plum',
+  'amber',
+  'serika',
+  'nord',
+  'botanical',
+]);
+export const paceCaretModeSchema = z.enum(['off', 'pb', '60', '80', '100', '120']);
 export const motionPreferenceSchema = z.enum(['system', 'reduce', 'full']);
 export const typingFontFamilySchema = z.enum(['mono', 'sans', 'serif']);
 export const typingFontSizeSchema = z.enum(['small', 'medium', 'large']);
@@ -56,6 +66,8 @@ export const appearanceSchema = z.object({
   sounds: soundSettingsSchema.default(() => soundSettingsSchema.parse({})),
   /** Dim surrounding chrome while actively typing. */
   focusMode: z.boolean().default(true),
+  /** Optional ghost caret gliding at personal best or a fixed WPM target. */
+  paceCaret: paceCaretModeSchema.default('off'),
 });
 
 export const MAX_PRESETS = 12;
@@ -78,6 +90,7 @@ export type TestDefaults = z.infer<typeof testDefaultsSchema>;
 export type Preset = z.infer<typeof presetSchema>;
 export type ThemePreference = z.infer<typeof themePreferenceSchema>;
 export type PalettePreference = z.infer<typeof palettePreferenceSchema>;
+export type PaceCaretMode = z.infer<typeof paceCaretModeSchema>;
 export type MotionPreference = z.infer<typeof motionPreferenceSchema>;
 export type TypingFontFamily = z.infer<typeof typingFontFamilySchema>;
 export type TypingFontSize = z.infer<typeof typingFontSizeSchema>;
@@ -110,6 +123,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     caret: { style: 'line', blink: true },
     sounds: { enabled: false, volume: 0.5, profile: 'soft' },
     focusMode: true,
+    paceCaret: 'off',
   },
   presets: [],
 };
