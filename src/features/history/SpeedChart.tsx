@@ -50,7 +50,11 @@ export function SpeedChart({ samples }: SpeedChartProps) {
 
       <div aria-hidden="true" className="mt-4 h-56 w-full sm:h-64">
         <ResponsiveContainer height="100%" width="100%">
-          <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <LineChart
+            accessibilityLayer={false}
+            data={points}
+            margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+          >
             <CartesianGrid stroke="var(--line)" strokeDasharray="3 4" vertical={false} />
             <XAxis
               axisLine={{ stroke: 'var(--line)' }}

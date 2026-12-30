@@ -42,27 +42,20 @@ export function LiveStats({ store, config, textWidth = 'default' }: LiveStatsPro
   return (
     <dl
       className={[
-        'mx-auto mt-6 flex flex-wrap items-baseline justify-between gap-4 sm:mt-8',
+        'mx-auto mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-2 sm:mt-8',
         WIDTH_CLASS[textWidth],
       ].join(' ')}
     >
-      <div className="flex items-baseline gap-2">
+      <div className="mr-auto flex items-baseline gap-2">
         <dt className="sr-only">{primaryLabel}</dt>
         <dd className="font-mono text-2xl font-semibold tabular-nums text-accent sm:text-3xl">
           {primaryValue}
         </dd>
       </div>
 
-      <div
-        className={[
-          'flex items-baseline gap-5 transition-opacity duration-200',
-          status === 'running' ? 'opacity-100' : 'opacity-65',
-        ].join(' ')}
-      >
-        <MiniStat label="WPM" value={netWpm.toFixed(0)} />
-        <MiniStat label="Raw" value={rawWpm.toFixed(0)} />
-        <MiniStat label="Acc" value={formatPercent(accuracy, 0)} />
-      </div>
+      <MiniStat label="WPM" value={netWpm.toFixed(0)} />
+      <MiniStat label="Raw" value={rawWpm.toFixed(0)} />
+      <MiniStat label="Acc" value={formatPercent(accuracy, 0)} />
     </dl>
   );
 }
